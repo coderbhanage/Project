@@ -1,0 +1,973 @@
+---
+title: "EDA"
+output: html_document
+---
+**Data Description**
+
+• PatientID: Unique identifier for each patient
+
+• age: The age of the patient
+Value: 33~91
+
+• Clinical.T. Stage: Primary tumor (T). The T refers to the size and extent of the main tumor. The main tumor is usually called the primary tumor.
+Value: 1, 2, 3, 4, 5
+1, 2, 3, 4, 5: Refers to the size and/or extent of the main tumor. The higher the number, the larger the tumor or the more it has grown into nearby tissues.
+
+• Clinical.N. Stage: Regional lymph nodes (N). The N refers to the number of nearby lymph nodes that have cancer.
+Value: 0, 1, 2, 3, 4
+0: There is no cancer in nearby lymph nodes.
+1, 2, 3, 4: Refers to the number and location of lymph nodes that contain cancer. The higher the number, the more lymph nodes that contain cancer.
+
+• Clinical.M.Stage: Distant metastasis (M). The M refers to whether the cancer has metastasized. This means that the cancer has spread from the primary tumor to other parts of the body.
+Value: 0,1
+0: Cancer has not spread to other parts of the body.
+1: Cancer has spread to other parts of the body.
+
+• Overall.Stage: Cancer staging. The higher the number, the larger the cancer tumor and the more it has spread into nearby tissues.
+Value: I, II, III
+I: cancers are localized to one part of the body.
+II: cancers are locally advanced.
+III: cancers are also locally advanced.
+
+• Histology: Histological types
+Value: large cell, squamous cell carcinoma, adenocarcinoma, nos
+
+• Gender: The gender of the patient. Value: male, female
+
+• duration. Time: duration time is measured in days from start of treatment. Value: 10~4454
+
+• deadstatus.event:
+The deadstatus.event follows the standard epidemiological / biomedical definition for time to event survival modelling whereby:
+1: “death has occurred at the time interval value as stated in Survival.time column”
+0: “death has NOT occurred up until the time interval value stated in the Survival.time column and is therefore right-censored”.
+Value: 1,0
+```{r}
+library(ggplot2)
+library(plotly)
+library(ggforce)
+library(data.table)
+library(dplyr)
+library(tidyr)
+df <- read.csv("/Users/adibhanage/Documents/SDM2/Project/NSCLC Radiomics Lung1.clinical-version3-Oct 2019.csv", header=TRUE)
+df <- as.data.table(df)
+str(df)
+```
+```{r}
+
+df$Overall.Stage <- as.factor(df$Overall.Stage)
+df$Histology <- as.factor(df$Histology)
+df$gender <- as.factor(df$gender)
+df$deadstatus.event <- as.factor(df$deadstatus.event) # nolint # nolint
+
+head(df)
+str(df)
+```
+
+
+
+```{r}
+
+library(naniar)
+vis_miss(df)
+
+a <- list(
+  text = "Overall Stage",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+b <- list(
+  text = "Histology",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+c <- list(
+  text = "Gender",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+
+d  <- list(
+  text = "DeadStatus",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+
+viz1<- function(df,a,b,c,d)
+
+{p1<- plot_ly(df, x = ~Overall.Stage)  %>%  add_histogram() %>% layout(annotations = a) # nolint
+
+p2<- plot_ly(df, x = ~Histology) %>%add_histogram() %>% layout(annotations = b)# nolint)
+
+p3<- plot_ly(df, x = ~gender) %>% add_histogram() %>% layout(annotations = c)# nolint)
+
+p4 <-plot_ly(df, x = ~factor(deadstatus.event)) %>% add_histogram() %>% layout(annotations = d)# nolint)
+
+
+
+
+subplot(p1, p2, p3,p4,shareY = T)%>%hide_legend()
+}
+viz1(df,a,b,c,d)
+```
+
+
+```{r message=TRUE, warning=TRUE}
+
+
+
+
+p <- ggplot(df, aes(Overall.Stage, Survival.time,fill =Overall.Stage)) + geom_boxplot() +facet_grid(.~deadstatus.event)
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+
+p <- ggplot(df[!is.na(Histology)], aes(Histology, Survival.time,fill = Histology)) + geom_boxplot() +facet_grid(.~deadstatus.event) + theme(axis.text.x=element_text(angle=-90, vjust=0.4,hjust=1))
+
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+
+
+p <- ggplot(df, aes(gender, Survival.time,fill =gender)) + geom_boxplot() +facet_grid(.~deadstatus.event)
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+
+
+p <- ggplot(df, aes(as.factor(clinical.T.Stage),Survival.time,fill = as.factor(clinical.T.Stage))) + geom_boxplot() +facet_grid(.~deadstatus.event)+labs(x="T Stage")
+
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+
+
+p <- ggplot(df, aes(as.factor(Clinical.N.Stage), Survival.time,fill = as.factor(Clinical.N.Stage))) + geom_boxplot() +facet_grid(.~deadstatus.event)+labs(x="N Stage")
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+
+p <- ggplot(df, aes(as.factor(Clinical.M.Stage), Survival.time , fill = as.factor(Clinical.M.Stage))) + geom_boxplot() +facet_grid(.~deadstatus.event)+labs(x="M Stage")
+fig <- plotly_build(p)
+fig %>% hide_legend()
+```
+
+
+```{r fig.width=15,fig.height=9}
+a1 <- list(
+  text = "Overall Stage",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+b2 <- list(
+  text = "Histology",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+c3 <- list(
+  text = "Gender",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+
+d4  <- list(
+  text = "T Stage",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+
+
+e5  <- list(
+  text = "M Stage",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+
+
+f6  <- list(
+  text = "N Stage",
+  xref = "paper",
+  yref = "paper",
+  yanchor = "bottom",
+  xanchor = "center",
+  align = "center",
+  x = 0.5,
+  y = 1,
+  showarrow = FALSE
+)
+
+
+viz2<- function(df,a1,b2,c3,d4,e5,f6)
+{p <- ggplot(df, aes(Overall.Stage, age,fill =Overall.Stage)) + geom_boxplot()
+fig <- plotly_build(p)
+fig1<-fig %>% hide_legend() %>% layout(annotations = a1)
+
+
+p <- ggplot(df[!is.na(Histology)], aes(Histology, age,fill = Histology)) + geom_boxplot()  + theme(axis.text.x=element_text(angle=-90, vjust=0.4,hjust=1))
+
+fig <- plotly_build(p)
+fig2 <- fig %>% hide_legend()  %>% layout(annotations = b2)
+
+
+
+p <- ggplot(df, aes(gender, age,fill =gender)) + geom_boxplot()
+fig <- plotly_build(p)
+fig3 <- fig %>% hide_legend() %>% layout(annotations = c3)
+
+
+
+p <- ggplot(df, aes(as.factor(clinical.T.Stage), age,fill = as.factor(clinical.T.Stage))) + geom_boxplot() +labs(x="T Stage")
+
+fig <- plotly_build(p)
+fig4 <- fig %>% hide_legend() %>% layout(annotations = d4)
+
+
+
+p <- ggplot(df, aes(as.factor(Clinical.N.Stage), age,fill = as.factor(Clinical.N.Stage))) + geom_boxplot()+labs(x="N Stage")
+fig <- plotly_build(p)
+fig5 <- fig %>% hide_legend() %>% layout(annotations = e5)
+
+
+p <- ggplot(df, aes(as.factor(Clinical.M.Stage), age , fill = as.factor(Clinical.M.Stage))) + geom_boxplot() +labs(x="M Stage")
+fig <- plotly_build(p)
+fig6 <- fig %>% hide_legend() %>% layout(annotations = f6)
+
+
+
+subplot(fig1, fig6, fig3,fig4,fig5,fig2,shareY = T,nrows = 1,margin = 0.01)%>%hide_legend()
+}
+viz2(df,a1,b2,c3,d4,e5,f6)
+```
+
+1) continuous variable analysis
+
+```{r}
+
+viz4<- function(df)
+{df1 <- df[(deadstatus.event == 1) & !is.na(age)]
+density1 <- density(df1$age)
+
+df2 <- df[(deadstatus.event == 0) & !is.na(age)]
+density2 <- density(df2$age)
+
+fig <- plot_ly(x = ~density1$x, y = ~density1$y, type = 'scatter', mode = 'lines', name = 'Dead', fill = 'tozeroy')
+fig <- fig %>% add_trace(x = ~density2$x, y = ~density2$y, name = 'Not Dead', fill = 'tozeroy')
+fig <- fig %>% layout(xaxis = list(title = 'Age'),
+         yaxis = list(title = 'Density'))
+fig}
+
+viz4(df)
+```
+```{r}
+df_imputed_age = as.data.table(df)
+df1 <- df_imputed_age[(deadstatus.event == 1) & !is.na(Survival.time)]
+density1 <- density(df1$Survival.time)
+
+df2 <- df_imputed_age[(deadstatus.event == 0) & !is.na(Survival.time)]
+density2 <- density(df2$Survival.time)
+
+df3 <- df_imputed_age[(gender == 'female') & !is.na(Survival.time) & (deadstatus.event == 0)]
+density3 <- density(df3$Survival.time)
+
+df4 <- df_imputed_age[(gender == 'male') & !is.na(Survival.time) & (deadstatus.event == 0)]
+density4 <- density(df4$Survival.time)
+
+
+fig <- plot_ly(x = ~density1$x, y = ~density1$y, type = 'scatter', mode = 'lines', name = 'Dead', fill = 'tozeroy')
+fig <- fig %>% add_trace(x = ~density2$x, y = ~density2$y, name = 'Not Dead', fill = 'tozeroy')
+#fig <- fig %>% add_trace(x = ~density3$x, y = ~density3$y, name = 'female', fill = 'tozeroy')
+#fig <- fig %>% add_trace(x = ~density4$x, y = ~density4$y, name = 'male', fill = 'tozeroy')
+
+fig <- fig %>% layout(xaxis = list(title = 'Survival Duration'),
+         yaxis = list(title = 'Density'))
+fig
+
+
+
+
+
+```
+
+```{r}
+
+df$gender = factor(df$gender,levels = c('male', 'female'),labels = c(0, 1))
+df$Overall.Stage = factor(df$Overall.Stage,levels = c('I', 'II','IIIa','IIIb'),labels = c(0, 1,2,3))
+df$Histology = factor(df$Histology,levels = c('large cell', 'squamous cell carcinoma','nos','adenocarcinoma'),labels = c(0, 1,2,3))
+df$clinical.T.Stage = factor(df$clinical.T.Stage,levels = c(1,2,3,4,5),labels = c(1,2,3,4,5))
+df$Clinical.M.Stage = factor(df$Clinical.M.Stage,levels = c(0,1,3),labels = c(0,1,3))
+df$Clinical.N.Stage = factor(df$Clinical.N.Stage,levels = c(0,1,2,3,4),labels = c(0,1,2,3,4))
+str(df)
+
+```
+
+```{r}
+library(missForest)
+df_imp <- df
+df_imp$PatientID <- NULL
+df_imp <- missForest(df_imp)$ximp
+df_imputed_age <-as.data.table(df_imp)
+df_imputed_age$PatientID <-df$PatientID
+df_imputed_age
+
+
+viz3<-ggplot(df,aes(x=Survival.time,fill=gender))+geom_density(alpha=0.4)  
+viz3
+
+```
+
+
+
+```{r}
+# df_imputed_age$clinical.T.Stage = as.factor(df_imputed_age$clinical.T.Stage)
+# df_imputed_age$Clinical.N.Stage = as.factor(df_imputed_age$Clinical.N.Stage)
+# df_imputed_age$Clinical.M.Stage = as.factor(df_imputed_age$Clinical.M.Stage)
+# df_imputed_age = as.data.table(df_imputed_age)
+df_imputed_age[,age_bucket:= (ifelse(age>= 20 & age <=40,'20-40',
+                                    ifelse(age>40 & age <=60,'40-60',ifelse(age>60 & age <=80,'60-80','80-90'))))]
+
+
+library(caret)
+smp_size <- floor(0.8* nrow(df_imputed_age))
+
+set.seed(123)
+train_ind <- sample(seq_len(nrow(df_imputed_age)), size = smp_size)
+
+train <- df_imputed_age[train_ind, ]
+test <- df_imputed_age[-train_ind, ]
+```
+
+```{r Cox Proportional Hazards Model}
+# cph
+#The hazard ratio for treatment is 6.585 (reference group is drug_1) which indicates that patients receiving drug_2 treatment are 6.58 likely to experience the event of interest (death) than patients receiving drug_1.
+library("survival")
+library("survminer")
+cph <- coxph(Surv(Survival.time, as.numeric(deadstatus.event)) ~ gender +age+Overall.Stage, data = train,x=TRUE)
+cph_2 <- coxph(Surv(Survival.time, as.numeric(deadstatus.event)) ~ gender + Overall.Stage , data = train,x=TRUE)
+anova(cph_2,cph,test ='LRT')
+
+
+```
+
+```{r  fig.width=10,fig.height=5}
+#ggforest(cph, data = train)
+data_df = df_imputed_age[,-c('PatientID','age','Clinical.M.Stage')]
+cph_3 <- coxph(Surv(Survival.time, as.numeric(deadstatus.event)) ~ . , data = data_df,x=TRUE)
+
+summary(cph_3)
+library(flexsurv)
+glance(cph_3) %>%
+    select(r.squared, r.squared.max, 
+           concordance, std.error.concordance)
+
+
+```
+
+```{r  fig.width=10,fig.height=8}
+library(riskRegression)
+
+ggsurvplot(survfit(cph_3),data = data_df,ggtheme = theme_minimal())
+data.frame('ID'= df_imputed_age$PatientID,
+           'Status'=df_imputed_age$deadstatus.event,
+           'age' = df_imputed_age$age_bucket,
+           'OverallStage' = df_imputed_age$Overall.Stage,
+           'NStage' = df_imputed_age$Clinical.N.Stage,
+           'Risk_500' = predictRisk(cph_3,newdata = data_df,times = 500),
+           'Risk_1000' = predictRisk(cph_3,newdata = data_df,times = 1000)
+           )
+#We interpret the risk as relative to 1. So a risk score above 1 is higher risk than the average in the population and below 1 is lower risk than the average in the population. Thus we would use the risk score to rank customers and find the top 20%, perhaps, who are likely to churn, and to then market to them. Or we might run another model to identify the good customers that we might not want to churn, from amongst the top 20% and market to them.
+
+```
+
+
+
+```{r KM model}
+km_gender <- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ gender, data = train)
+summary(km_gender)$table
+
+km_age <- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ age_bucket, data = train)
+summary(km_age)$table
+
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ gender, data = train)
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ age_bucket, data = train)
+
+
+km_Stage<- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Overall.Stage, data = train)
+summary(km_Stage)$table
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Overall.Stage, data = train)
+
+km_hist<- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Histology, data = train)
+summary(km_hist)$table
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Histology, data = train)
+```
+```{r}
+km_T<- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ clinical.T.Stage, data = train)
+summary(km_T)$table
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ clinical.T.Stage, data = train)
+
+
+km_M<- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Clinical.M.Stage, data = train)
+summary(km_M)$table
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Clinical.M.Stage, data = train)
+
+
+km_N<- survfit(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Clinical.N.Stage, data = train)
+summary(km_N)$table
+survdiff(Surv(Survival.time, as.numeric(deadstatus.event)) ~ Clinical.N.Stage, data = train)
+```
+
+```{r fig.width=10,fig.height=5}
+summary(km_gender)
+
+ggsurvplot(km_gender,
+           pval = TRUE,
+           risk.table = TRUE, # Add risk table
+           risk.table.col = "strata", # Change risk table color by groups
+           linetype = "strata", # Change line type by groups
+           surv.median.line = "hv", # Specify median survival
+           ggtheme = theme_bw(),
+           font.x = c(12, face = "bold"), 
+                     font.y = c(12, face = "bold"), font.tickslab = c(12), 
+                     font.legend = c(12), risk.table.fontsize = 7, size = 1# Change ggplot2 theme
+           )
+
+
+ggsurvplot(km_age,
+           pval = TRUE,
+           risk.table = TRUE, # Add risk table
+           risk.table.col = "strata", # Change risk table color by groups
+           linetype = "strata", # Change line type by groups
+           surv.median.line = "hv", # Specify median survival
+           ggtheme = theme_bw(), # Change ggplot2 theme)
+)
+```
+## Parameteric Modelling
+
+```{r}
+survreg1 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID')], dist = "lognormal",x=TRUE,y=TRUE)
+summary(survreg1)
+
+survreg2 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID')], dist = "loglogistic",x=TRUE,y=TRUE)
+summary(survreg2)
+
+survreg3 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID')], dist = "weibull",x=TRUE,y=TRUE)
+summary(survreg3)
+
+survreg4 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID')], dist = "exponential",x=TRUE,y=TRUE)
+summary(survreg4)
+
+pred1 <- predict(survreg1, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+pred2 <- predict(survreg2, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+pred3 <- predict(survreg3, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+pred4 <- predict(survreg4, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+
+
+data.frame('ID'= test$PatientID,
+           'Status'=test$deadstatus.event,
+           'age' = test$age_bucket,
+           'gender' = test$gender,
+           'Survival' = test$Survival.time,
+           'Predictions_lognormal_25' = pred1[,1],
+            'Predictions_lognormal_50' = pred1[,2],
+            'Predictions_lognormal_75' = pred1[,3],
+
+           'Predictions_loglogitic_25' = pred2[,1],
+           'Predictions_loglogitic_50' = pred2[,2],
+           'Predictions_loglogitic_75' = pred2[,3],
+
+          'Predictions_weibull_25' = pred2[,1],
+           'Predictions_weibull_50' = pred2[,2],
+           'Predictions_weibull_75' = pred2[,3],           
+           
+           'Predictions_exponential_25' = pred4[,1],
+           'Predictions_exponential_25' = pred4[,2],
+           'Predictions_exponential_25' = pred4[,3])
+
+
+data.frame('exponential' = concordance(survreg4)$concordance,'weibull' = concordance(survreg3)$concordance,'loglogistic' = concordance(survreg2)$concordance,'lognormal' = concordance(survreg1)$concordance)
+
+
+
+
+# fitKM <- survfit(Surv(Survival.time, as.numeric(deadstatus.event) ) ~ gender,data=data_df)
+# plot(fitKM)
+# 
+# lines(predict(survregExp, newdata=data_df[13],
+#                                  type="quantile",
+#                                  p=seq(.01,.99,by=.01)),
+#                                  seq(.99,.01,by=-.01),
+#                                  col="blue")
+# lines(predict(survregExp, data_df[10],
+#                                  type="quantile",
+#                                  p=seq(.01,.99,by=.01)),
+#                                  seq(.99,.01,by=-.01),
+#                                  col="red")
+# A person randomly selected from this population has a probability of 20% of experiencing the event within 5 days.
+```
+
+
+```{r}
+survreg1 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID')], dist = "lognormal",x=TRUE,y=TRUE)
+pred1 <- predict(survreg1, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+data.frame('ID'= test$PatientID,
+           'Status'=test$deadstatus.event,
+           'age' = test$age_bucket,
+           'gender' = test$gender,
+           'Survival' = test$Survival.time,
+           'Predictions_lognormal_25' = pred1[,1],
+            'Predictions_lognormal_50' = pred1[,2],
+            'Predictions_lognormal_75' = pred1[,3])
+
+train_df <- train[,-c('PatientID')]
+model <- flexsurvreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~gender, dist='lognormal',data = train_df)
+
+model <- flexsurvreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~gender, dist='weibull',data = train_df)
+
+ggflexsurvplot(model)
+concordance(survreg1)
+
+```
+```{r}
+library(flexsurv)
+Dist <- c("exp", "weibull", "lnorm", "gamma", 
+          "gengamma", "gengamma.orig", "genf", "genf.orig", "llogis")
+AIC <- matrix(ncol = 2, nrow = 10)
+
+for(i in 1:9){
+  AIC[i,1] <- Dist[i]
+  model <- flexsurvreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~ gender, dist=Dist[i],data = data_df)
+
+    AIC[i,2] <- AIC(model)
+}
+
+colnames(AIC) <- c("Distribution", "AIC")
+AIC <- transform(AIC, Distribution = as.character(Distribution), 
+                 AIC = as.factor(AIC))
+#### clean up AIC
+AIC$AIC <- as.numeric(levels(AIC$AIC)[AIC$AIC])
+AIC[order(AIC$AIC),]
+
+```
+
+
+
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+library(shiny)
+library(ggplot2)
+library(shinydashboard)
+
+
+# User Interface Description
+# - defines how inputs and output widgets are displayed on the page
+
+ui <- fluidPage(
+
+ tabsetPanel(
+   tabPanel("Data", fluid = TRUE,
+                      
+                      
+sidebarLayout(
+sidebarPanel(
+      fileInput("file1", "Choose CSV File",
+                multiple = FALSE,
+                accept = c("text/csv",
+                         "text/comma-separated-values,text/plain",
+                         ".csv")),
+h2("Missing Values"),
+plotOutput("miss")
+  ),
+      
+mainPanel(
+        tableOutput("contents")
+ )
+ )),
+
+tabPanel("Data Vizualization", fluid = TRUE,
+
+         
+         fluidRow(
+                      column(6,plotlyOutput('viz1')),
+                      column(6,plotlyOutput('viz2'))
+                      ),
+             fluidRow(
+                      column(4,plotOutput('viz3')),
+                      column(4,plotlyOutput('viz4')),
+                      column(4,plotlyOutput('viz5'))
+                       ),
+             fluidRow(
+                      column(3,plotlyOutput('viz6')),
+                      column(5,plotlyOutput('viz7')),
+                      column(4,plotlyOutput('viz8'))
+
+             )
+         ),
+
+
+
+   
+   
+  # Kaplan Meiner  
+tabPanel("Kaplan Meiner", fluid = TRUE,
+  box(title = "KM plot", 
+  status = "primary", 
+  solidHeader = TRUE,
+  width = 10,
+  height = 150,
+  selectInput(
+    inputId = "covariates", 
+    label = "Select a covariate", 
+    choices = colnames(df_imputed_age[,-c('PatientID','age','Survival.time','deadstatus.event')]), 
+    selected = "gender",
+    multiple = FALSE
+  )
+)
+,
+  mainPanel(plotOutput("ggplot1"))
+,
+  box(
+ title = "Summary", 
+ status = "warning", 
+ solidHeader = TRUE,
+ width = 10,
+ height = 130,
+ verbatimTextOutput("summaryDset"))
+
+  ),
+
+## CPH
+
+tabPanel("Cox Proportional Hazard Model", fluid = TRUE,
+  box(title = "Hazard Plot", 
+  status = "primary", 
+  solidHeader = TRUE,
+  width = 10,
+  height = 150,uiOutput("col")
+)
+,
+  mainPanel(plotOutput("hz1"))
+,
+  box(
+ title = "Summary", 
+ status = "warning", 
+ solidHeader = TRUE,
+ width = 10,
+ height = 130,
+ verbatimTextOutput("summarycph"))
+
+  ),
+
+## parametric model
+tabPanel(
+  "Parametric Model - AFT", fluid = TRUE,
+            fluidRow(
+                      column(4,box(title = "Parametric Model Outputs", 
+                                status = "primary", 
+                          solidHeader = TRUE,
+                          width = 10,
+                          height = 120,selectInput(
+                            inputId = "variable", 
+                            label = "Select a covariate", 
+                            choices = colnames(train[,-c('PatientID','Survival.time','deadstatus.event')]), 
+                            selected = "gender",
+                            multiple = FALSE
+                    )),
+                    column(4,  numericInput("A", "Enter age", value=50),
+       textInput("T", "Enter T stage"),
+       textInput("N", "Enter N stage"),
+       textInput("M", "Enter M stage"),
+       textInput("O", "Enter Overall stage"),
+       textInput("H", "Enter Histology"),
+       textInput("G", "Enter gender"),
+       
+      actionButton("goButton", "Go!"),
+      verbatimTextOutput("text")
+)
+                    
+                    
+                    ),
+                      column(7,plotOutput("p2"))
+                      ),
+             fluidRow(column(4,box(title = "Predictions ", 
+                        status = "primary", 
+                          solidHeader = TRUE,
+                          width = 7,
+                          height = 150,uiOutput('table'))),
+                      
+                      column(8,box(
+                       title = "Summary", 
+                       status = "warning", 
+                       solidHeader = TRUE,
+                       width = 10,
+                       height = 130,
+                       verbatimTextOutput("summarypara"))
+                       
+                       )
+
+                      
+                      
+                      )
+)
+)
+
+)
+
+
+server <- function(input, output, session) {
+
+ 
+output$contents <- renderTable({
+    req(input$file1)
+    df <- read.csv(input$file1$datapath)
+    df<- as.data.table(df)
+    return (head(df,20))
+
+
+  })
+
+
+output$miss <- renderPlot({
+      library(naniar)
+      req(input$file1)
+      df <- read.csv(input$file1$datapath)
+      df<- as.data.table(df)
+      vis_miss(df)     
+  })
+  
+  
+  output$summaryDset <- renderPrint({
+    formula_text <- paste0("Surv(Survival.time, as.numeric(deadstatus.event)) ~ ", as.factor(input$covariates))
+    survdiff(as.formula(formula_text),data = df_imputed_age)
+})
+   
+  output$ggplot1 <- renderPlot({ 
+    formula_text <- paste0("Surv(Survival.time, as.numeric(deadstatus.event)) ~ ", as.factor(input$covariates))
+    fit <- surv_fit(as.formula(formula_text), data=df_imputed_age)
+    ggsurvplot(fit, data = df_imputed_age,
+           pval = TRUE,
+           risk.table = TRUE, # Add risk table
+           risk.table.col = "strata", # Change risk table color by groups
+           linetype = "strata", # Change line type by groups
+           surv.median.line = "hv", # Specify median survival
+           ggtheme = theme_bw(),surv.plot.height = 1.5,
+           font.x = c(12, face = "bold"), 
+                     font.y = c(12, face = "bold"), font.tickslab = c(12), 
+                     font.legend = c(12), risk.table.fontsize = 4, size = 1, tables.height = 0.3# Change 
+           )
+
+  })
+  
+output$viz1 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)
+viz1(df,a,b,c,d)
+
+})
+
+output$viz2 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)  
+viz2(df,a1,b2,c3,d4,e5,f6)
+
+})
+ 
+output$viz3 <-renderPlot({
+  df <- read.csv(input$file1$datapath)
+  df<- as.data.table(df)
+  ggplot(df,aes(x=Survival.time,fill=gender))+geom_density(alpha=0.4)})
+
+
+output$viz4 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)
+viz4(df)
+})
+
+
+output$viz5 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)
+p <- ggplot(df, aes(Overall.Stage, Survival.time,fill =Overall.Stage)) + geom_boxplot() +facet_grid(.~deadstatus.event)
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+})
+
+output$viz6 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)
+
+p <- ggplot(df, aes(as.factor(gender), Survival.time,fill = as.factor(gender))) + geom_boxplot() +facet_grid(.~deadstatus.event)+labs(x="gender")
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+})
+
+output$viz7 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)
+
+p <- ggplot(df[!is.na(Histology)], aes(Histology, Survival.time,fill = Histology)) + geom_boxplot() +facet_grid(.~deadstatus.event) + theme(axis.text.x=element_text(angle=-90, vjust=0.4,hjust=1))
+
+fig <- plotly_build(p)
+fig %>% hide_legend()
+})
+
+output$viz8 <-renderPlotly({
+
+df <- read.csv(input$file1$datapath)
+df<- as.data.table(df)
+
+p <- ggplot(df, aes(as.factor(Clinical.N.Stage), Survival.time,fill = as.factor(Clinical.N.Stage))) + geom_boxplot() +facet_grid(.~deadstatus.event)+labs(x="N Stage")
+fig <- plotly_build(p)
+fig %>% hide_legend()
+
+})
+
+ cols <- reactive({
+    unlist(lapply(as.list(input$cov), function(x){data <- get(x);names(data)}))
+        
+    })
+ 
+output$col<-renderUI({
+selectInput(
+    inputId = "cov", 
+    label = "Select covariate", 
+    choices = colnames(df_imputed_age[,-c('PatientID','Survival.time','deadstatus.event')]), 
+    selected = "gender",
+    multiple = TRUE
+  )  })
+
+  output$summarycph <- renderPrint({
+    formula_text <- paste0("Surv(Survival.time, as.numeric(deadstatus.event))~", reformulate(paste(input$cov,sep='+')))
+
+    data_df = df_imputed_age
+    cph_3 <- coxph(as.formula(formula_text[2]) , data = data_df,x=TRUE)
+    cph_3
+    }
+)
+   
+  output$hz1 <- renderPlot({ 
+    formula_text <- paste0("Surv(Survival.time, as.numeric(deadstatus.event))~", reformulate(paste(input$cov,sep='+')))
+
+    data_df = df_imputed_age
+    cph_3 <- coxph(as.formula(formula_text[2]) , data = data_df,x=TRUE)
+
+    ggforest(cph_3,fontsize = 0.9)})
+
+  output$p2 <- renderPlot({ 
+    
+    
+    train_df <- train[,-c('PatientID')]
+    #model <- flexsurvreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~gender, dist='lognormal',data = train_df)
+
+    formula_text <- paste0("Surv(Survival.time, as.numeric(deadstatus.event))~", as.factor(input$variable))
+
+    para <- flexsurvreg(as.formula(formula_text) , data = train_df, dist ='lognormal')
+    ggflexsurvplot(para)
+
+
+}
+)
+  
+Data = reactive({
+      if (input$goButton > 0) {
+          df_test <- data.frame("age"=input$A,"clinical.T.Stage"=input$T,"Clinical.N.Stage"=input$N,"Clinical.M.Stage"=input$M,"Overall.Stage"=input$O, "Histology" =input$H,"gender"=input$G)
+          return(list(df_test=df_test))
+      }
+    })
+
+    output$summarypara <- renderPrint({
+    survreg1 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID','age_bucket')], dist = "lognormal",x=TRUE,y=TRUE)
+    #pred1 <- predict(survreg1, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+    
+    summary(survreg1)
+    
+    })
+    
+    output$table<-renderTable({
+    survreg1 <-survreg(Surv(Survival.time, as.numeric(deadstatus.event) ) ~. ,data= train[,-c('PatientID','age_bucket')], dist = "lognormal",x=TRUE,y=TRUE)
+    pred1 <- predict(survreg1, newdata=as.data.frame(Data()$df),type='quantile',p = c(0.25,0.50,0.75))
+    pred1<-as.data.frame(pred1)
+    print(pred1)
+    #print(as.data.frame(Data()$df_test))
+      })
+    #summary(survreg1)
+    # pred1 <- predict(survreg1, newdata=test[,-c('PatientID')],type='quantile',p = c(0.25,0.50,0.75))
+    # data.frame('ID'= test$PatientID,
+    #        'Status'=test$deadstatus.event,
+    #        'age' = test$age_bucket,
+    #        'gender' = test$gender,
+    #        'Survival' = test$Survival.time,
+    #        'Predictions_lognormal_25' = pred1[,1],
+    #         'Predictions_lognormal_50' = pred1[,2],
+    #         'Predictions_lognormal_75' = pred1[,3])
+
+  
+  
+  }
+# Start shiny web-server
+shinyApp(ui, server)
+```
+
+
+
+````
