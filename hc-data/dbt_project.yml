@@ -1,0 +1,4 @@
+name: hc_data
+version: "1.0.0"
+profile: hc_data
+model-paths: ["models"]
