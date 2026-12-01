@@ -1,0 +1,7 @@
+# Run dbt from the hc-data folder with:  dbt run --profiles-dir .
+hc_data:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../warehouse/hc.duckdb

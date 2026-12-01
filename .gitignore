@@ -1,0 +1,10 @@
+# Healthcare platform
+.venv/
+.env
+__pycache__/
+*.duckdb
+*.duckdb.wal
+target/
+logs/
+dbt_packages/
+hc-data/raw/
